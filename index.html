@@ -143,7 +143,25 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
 .danger{color:var(--t)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgb(0 0 0/.25);font-size:15px}
 #toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:40px;padding:0 12px}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tags em{font-style:normal;font-size:13px;font-weight:600;padding:0 8px;border-radius:999px;background:var(--sur);color:var(--mut);line-height:20px}
+.sheet .chk{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:600;font-size:16px;margin:0}
+.chk input{width:22px;height:22px;accent-color:var(--g);flex:none}
+.chk .hint{font-weight:400}
+.opt{display:flex;flex-direction:column}
+.link{color:var(--g);font-weight:700}
+#ideaList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.idea{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.idea img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--sur);display:block}
+.ib2{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.idea h3{font:600 20px/1.2 Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0}
+.meta{font-size:14px;color:var(--mut)}
+.have-n{font-size:15px;font-weight:700}
+.bar{height:8px;border-radius:99px;background:var(--ts);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:99px}
+.acts2{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:8px}
 @media(max-width:760px){
+.tabs a{padding:8px 12px}
 #v-plan{grid-template-columns:minmax(0,1fr);padding-bottom:190px}
 #lib{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:none;border-radius:18px 18px 0 0;z-index:30;gap:8px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px rgb(0 0 0/.12)}
 #lib .hint,#lib .seg,#libQ{display:none}
@@ -165,6 +183,7 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
     <nav class="tabs" aria-label="Sections">
       <a href="#plan">Plan</a>
       <a href="#pantry">Pantry</a>
+      <a href="#ideas">Ideas</a>
       <a href="#shop">Shopping <span class="badge" id="shopN" hidden></span></a>
     </nav>
   </div>
@@ -216,6 +235,16 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
     <div id="shopList"></div>
   </section>
 
+  <section id="v-ideas" hidden>
+    <div class="vh">
+      <div><h2>Meal ideas</h2><p class="hint" id="ideaHint"></p></div>
+      <button class="pri" data-findideas>Find meals</button>
+    </div>
+    <div class="seg" id="ideaF" style="margin-bottom:14px"></div>
+    <div id="ideaList"></div>
+    <p class="hint" style="margin-top:16px">Recipes and photos from TheMealDB, a free recipe database. Salt, pepper, oil and water are assumed to be in your kitchen.</p>
+  </section>
+
   <footer class="backup">
     <span>Everything is saved on this device. Export a backup now and then, or to move your plan to another device.</span>
     <button class="btn" data-export>Export backup</button>
@@ -230,6 +259,10 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
     <h2 id="sheetT">New meal</h2>
     <label for="mName">Meal name</label>
     <input type="text" id="mName" autocomplete="off" placeholder="e.g. Chicken curry">
+    <h3>Good for</h3>
+    <div class="seg" id="mTags"></div>
+    <p class="hint">Auto-fill only puts a meal into the meal times you pick here.</p>
+    <a id="mLink" class="link" target="_blank" rel="noopener" hidden>Open the recipe</a>
     <h3>Ingredients in this meal</h3>
     <div class="chips" id="ingSel"></div>
     <label for="ingQ">Add ingredients</label>
@@ -241,6 +274,23 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
       <button type="button" class="btn" data-close>Cancel</button>
       <button type="submit" class="pri">Save meal</button>
     </div>
+  </form>
+</div>
+
+<div class="sheet" id="fill" hidden>
+  <div class="scrim" data-close></div>
+  <form id="fillForm" role="dialog" aria-modal="true" aria-labelledby="fillT">
+    <h2 id="fillT">Auto-fill the plan</h2>
+    <p class="hint" id="fillFrom"></p>
+    <h3>How many weeks</h3>
+    <div class="seg" id="fillWeeks"></div>
+    <h3>Which meal times</h3>
+    <div class="opt" id="fillSlots"></div>
+    <h3>Meals already planned</h3>
+    <div class="seg" id="fillMode"></div>
+    <label class="chk"><input type="checkbox" id="fillReady"> Only use meals I can cook with what's in stock</label>
+    <p class="hint" id="fillInfo"></p>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="pri" id="fillGo">Fill the plan</button></div>
   </form>
 </div>
 
@@ -257,6 +307,8 @@ const PEN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 const S={meals:{},ings:{},weeks:{}};
 const Q={};
 let mode='loading',db=null,ready=false,sel=null,draft=null,shopRange=1,pf='all',lf='all',toastUndo=null,tT=0,lastDrop=0;
+let fill={weeks:1,mode:'empty',slots:new Set(['b','l','d'])},ideas={state:'idle',list:[]},ideaF='all';
+const lookCache={};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -294,20 +346,21 @@ function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
 function render(){
   document.body.classList.toggle('selecting',!!sel&&!!S.meals[sel]);
   if(sel&&!S.meals[sel])sel=null;
-  renderLib();renderBoard();renderPantry();renderShop();
+  renderLib();renderBoard();renderPantry();renderShop();renderIdeas();
   if(!$('#sheet').hidden)renderChips();
+  if(!$('#fill').hidden)renderFill();
 }
 function renderLib(){
   const el=$('#libList'),all=Object.entries(S.meals).sort(byName);
-  const nReady=all.filter(([,m])=>!missing(m).length).length;
-  $('#libF').innerHTML=[['all','All',all.length],['ready','Ready to cook',nReady]].map(([k,n,c])=>`<button data-lf="${k}" aria-pressed="${lf===k}">${n} <span>${c}</span></button>`).join('');
+  const okLf=(m,k)=>k==='all'||(k==='ready'?!missing(m).length:(m.tags||[]).includes(k));
+  $('#libF').innerHTML=[['all','All'],['ready','Ready to cook'],...SLOTS.map(s=>[s.k,s.n])].map(([k,n])=>`<button data-lf="${k}" aria-pressed="${lf===k}">${n} <span>${all.filter(([,m])=>okLf(m,k)).length}</span></button>`).join('');
   if(!ready){el.innerHTML='<p class="empty">Loading your meals…</p>';return}
   if(!all.length){el.innerHTML='<div class="emptybox"><p><b>No meals yet.</b> Add the dishes you know how to cook, with their ingredients.</p><button class="pri" data-new>Add your first meal</button><button class="btn" data-seed>Start with 7 example meals</button></div>';return}
   const q=$('#libQ').value.trim().toLowerCase();
-  const list=all.filter(([,m])=>(!q||m.name.toLowerCase().includes(q))&&(lf==='all'||!missing(m).length));
+  const list=all.filter(([,m])=>(!q||m.name.toLowerCase().includes(q))&&okLf(m,lf));
   if(!list.length){el.innerHTML='<p class="empty">No meals match.</p>';return}
   el.innerHTML=list.map(([id,m])=>{const mi=missing(m);const first=(m.name.trim()[0]||'?').toUpperCase();
-    return `<div class="meal${sel===id?' sel':''}" data-drag data-meal="${esc(id)}" style="--h:${hue(m.name)}" role="button" tabindex="0" aria-pressed="${sel===id}"><span class="plate">${esc(first)}</span><span class="mt"><b>${esc(m.name)}</b><small class="${mi.length?'no':'ok'}">${mi.length?'Missing '+esc(mi.map(i=>S.ings[i].name).join(', ')):(m.ing||[]).length?'Ready to cook':'No ingredients listed'}</small></span><button class="ib" data-edit="${esc(id)}" aria-label="Edit ${esc(m.name)}">${PEN}</button></div>`}).join('');
+    return `<div class="meal${sel===id?' sel':''}" data-drag data-meal="${esc(id)}" style="--h:${hue(m.name)}" role="button" tabindex="0" aria-pressed="${sel===id}"><span class="plate">${esc(first)}</span><span class="mt"><b>${esc(m.name)}</b><small class="${mi.length?'no':'ok'}">${mi.length?'Missing '+esc(mi.map(i=>S.ings[i].name).join(', ')):(m.ing||[]).length?'Ready to cook':'No ingredients listed'}</small><span class="tags">${(m.tags||[]).length?SLOTS.filter(s=>m.tags.includes(s.k)).map(s=>`<em>${s.n}</em>`).join(''):'<em>No meal time set</em>'}</span></span><button class="ib" data-edit="${esc(id)}" aria-label="Edit ${esc(m.name)}">${PEN}</button></div>`}).join('');
 }
 function chip(id,k){const m=S.meals[id],mi=missing(m);
   return `<div class="chip${mi.length?' miss':''}" data-drag data-meal="${esc(id)}" data-from="${k}" title="${mi.length?'Missing: '+esc(mi.map(i=>S.ings[i].name).join(', ')):'Ready to cook'}"><i></i><span>${esc(m.name)}</span><button class="x" data-rm aria-label="Remove ${esc(m.name)}">×</button></div>`}
@@ -328,7 +381,7 @@ function renderBoard(){
   const prev=S.weeks[key(addDays(weekStart,-7))]?.slots||{};
   const prevHas=Object.values(prev).some(a=>a.some(id=>S.meals[id]));
   $('#stats').innerHTML=`<div class="stat"><b>${planned}</b>${planned===1?'meal':'meals'} planned</div><div class="stat good"><b>${rd}</b>ready to cook</div><a class="stat${need.size?' warn':''}" href="#shop"><b>${need.size}</b>${need.size===1?'ingredient':'ingredients'} to buy</a><span class="sp"></span>`+
-    (planned?'<button class="btn" data-clear>Clear week</button>':prevHas?'<button class="btn" data-copyprev>Copy last week</button>':'');
+    '<button class="pri" data-autofill>Auto-fill</button>'+(planned?'<button class="btn" data-clear>Clear week</button>':prevHas?'<button class="btn" data-copyprev>Copy last week</button>':'');
   const sm=sel&&S.meals[sel];$('#selBar').hidden=!sm;if(sm)$('#selTxt').innerHTML=`Tap the slots to add <b>${esc(sm.name)}</b>`;
 }
 function renderPantry(){
@@ -363,6 +416,7 @@ function renderShop(){
   el.innerHTML=rows.map(([id,u])=>`<div class="srow"><div><b>${esc(S.ings[id].name)}</b><small>For ${esc(u.map(x=>x.m+' ('+dayLbl(x.d)+')').join(', '))}</small></div><span class="when">Need ${esc(dayLbl(u[0].d))}</span><button class="pri" data-got="${esc(id)}">Got it</button></div>`).join('');
 }
 function renderChips(){
+  $('#mTags').innerHTML=SLOTS.map(s=>`<button type="button" data-tag="${s.k}" aria-pressed="${draft.tags.has(s.k)}">${s.n}</button>`).join('');
   const q=$('#ingQ').value.trim().toLowerCase(),all=Object.entries(S.ings).sort(byName);
   const cb=(id,on)=>`<button type="button" class="ic${on?' on':''}" data-ic="${esc(id)}" aria-pressed="${on}"><i class="${S.ings[id].have?'':'no'}"></i>${esc(S.ings[id].name)}${on?' <span aria-hidden="true">×</span>':''}</button>`;
   const chosen=[...draft.ing].filter(i=>S.ings[i]);
@@ -388,11 +442,12 @@ function unplace(k,id){const wk=key(weekStart),s=slotsOf(wk);s[k]=(s[k]||[]).fil
 function newIng(name,have){const n=name.trim();if(!n)return null;
   const ex=Object.entries(S.ings).find(([,i])=>i.name.toLowerCase()===n.toLowerCase());if(ex)return ex[0];
   const id=uid();save('ings',id,{name:n,have:!!have});return id}
-function openSheet(id){const m=id?S.meals[id]:null;draft={id,ing:new Set(m?.ing||[])};
+function openSheet(id){const m=id?S.meals[id]:null;draft={id,ing:new Set(m?.ing||[]),tags:new Set(m?m.tags||[]:[])};
+  const L=$('#mLink');L.hidden=!(m&&/^https:\/\//.test(m.url||''));if(!L.hidden)L.href=m.url;
   $('#sheetT').textContent=m?'Edit meal':'New meal';$('#mName').value=m?.name||'';$('#ingQ').value='';$('#delMeal').hidden=!m;
   const d=$('#delMeal');d.textContent='Delete meal';d.classList.remove('armed');delete d.dataset.armed;
   $('#sheet').hidden=false;renderChips();if(!m)setTimeout(()=>$('#mName').focus(),60)}
-function closeSheet(){$('#sheet').hidden=true;draft=null}
+function closeSheet(){$('#sheet').hidden=true;$('#fill').hidden=true;draft=null}
 function ingFromQuery(){const v=$('#ingQ').value.trim();if(!v||!draft)return;const id=newIng(v,false);draft.ing.add(id);$('#ingQ').value='';renderChips();render()}
 function armed(b){if(b.dataset.armed)return true;b.dataset.armed=1;const old=b.textContent;b.textContent='Tap again to confirm';b.classList.add('armed');
   setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=old;b.classList.remove('armed')}},3000);return false}
@@ -400,7 +455,7 @@ function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</spa
   clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true;toastUndo=null},5000)}
 function seed(){if(Object.keys(S.meals).length)return;const I={};
   [['eggs',1],['tomatoes',0],['onion',1],['bell pepper',0],['feta',1],['chicken breast',0],['soy sauce',1],['rice',1],['garlic',1],['spaghetti',1],['ground beef',0],['oats',1],['milk',1],['berries',0],['cucumber',1],['olives',1],['cheddar',1],['lentils',1],['carrots',0]].forEach(([n,h])=>{I[n]=newIng(n,h)});
-  [['Shakshuka',['eggs','tomatoes','onion','bell pepper','feta']],['Chicken stir-fry',['chicken breast','bell pepper','soy sauce','rice','garlic']],['Spaghetti bolognese',['spaghetti','ground beef','tomatoes','onion','garlic']],['Oatmeal with berries',['oats','milk','berries']],['Greek salad',['cucumber','tomatoes','feta','olives','onion']],['Cheese omelette',['eggs','cheddar','milk']],['Lentil soup',['lentils','carrots','onion','garlic']]].forEach(([n,l])=>save('meals',uid(),{name:n,ing:l.map(x=>I[x])}));
+  [['Shakshuka',['eggs','tomatoes','onion','bell pepper','feta'],'bl'],['Chicken stir-fry',['chicken breast','bell pepper','soy sauce','rice','garlic'],'ld'],['Spaghetti bolognese',['spaghetti','ground beef','tomatoes','onion','garlic'],'d'],['Oatmeal with berries',['oats','milk','berries'],'b'],['Greek salad',['cucumber','tomatoes','feta','olives','onion'],'l'],['Cheese omelette',['eggs','cheddar','milk'],'b'],['Lentil soup',['lentils','carrots','onion','garlic'],'ld']].forEach(([n,l,t])=>save('meals',uid(),{name:n,ing:l.map(x=>I[x]),tags:t.split('')}));
   render();toast('Added 7 example meals. Edit or delete them any time.')}
 
 document.addEventListener('click',e=>{
@@ -410,6 +465,9 @@ document.addEventListener('click',e=>{
   if(c('[data-close]')){closeSheet();return}
   if(b=c('[data-ic]')){const id=b.dataset.ic;draft.ing.has(id)?draft.ing.delete(id):draft.ing.add(id);renderChips();return}
   if(c('[data-newing]')){ingFromQuery();return}
+  if(b=c('[data-tag]')){const k=b.dataset.tag;draft.tags.has(k)?draft.tags.delete(k):draft.tags.add(k);renderChips();return}
+  if(b=c('[data-fw]')){fill.weeks=+b.dataset.fw;renderFill();return}
+  if(b=c('[data-fm]')){fill.mode=b.dataset.fm;renderFill();return}
   if(b=c('#delMeal')){if(!armed(b))return;const id=draft.id;save('meals',id,null);
     for(const wk in S.weeks){const s=S.weeks[wk].slots||{};if(Object.values(s).some(a=>a.includes(id))){const n={};for(const k in s){const a=s[k].filter(x=>x!==id);if(a.length)n[k]=a}save('weeks',wk,{slots:n})}}
     closeSheet();render();toast('Meal deleted');return}
@@ -417,6 +475,10 @@ document.addEventListener('click',e=>{
   if(b=c('[data-edit]')){openSheet(b.dataset.edit);return}
   if(c('[data-new]')){openSheet(null);return}
   if(c('[data-seed]')){seed();return}
+  if(c('[data-autofill]')){openFill();return}
+  if(c('[data-findideas]')){findIdeas();return}
+  if(b=c('[data-if]')){ideaF=b.dataset.if;renderIdeas();return}
+  if(b=c('[data-addidea]')){addIdea(b.dataset.addidea);return}
   if(b=c('[data-rm]')){const ch=b.closest('.chip');unplace(ch.dataset.from,ch.dataset.meal);return}
   if(b=c('[data-wk]')){const n=+b.dataset.wk;weekStart=n?addDays(weekStart,7*n):monday(new Date());render();return}
   if(c('[data-cancel]')){sel=null;render();return}
@@ -456,9 +518,115 @@ $('#panQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('#ingQ').addEventListener('input',renderChips);
 $('#ingQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ingFromQuery()}});
 $('#mealForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#mName').value.trim();if(!n){$('#mName').focus();return}
-  const id=draft.id||uid();save('meals',id,{name:n,ing:[...draft.ing].filter(i=>S.ings[i])});const isNew=!draft.id;closeSheet();render();toast(isNew?`Added ${n}`:`Saved ${n}`)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();
+  const id=draft.id||uid(),old=(draft.id&&S.meals[draft.id])||{};
+  save('meals',id,{...old,name:n,ing:[...draft.ing].filter(i=>S.ings[i]),tags:SLOTS.map(s=>s.k).filter(k=>draft.tags.has(k))});const isNew=!draft.id;closeSheet();render();toast(isNew?`Added ${n}`:`Saved ${n}`)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('#sheet').hidden||!$('#fill').hidden))closeSheet();
   const m=e.target.closest&&e.target.closest('.meal');if(m&&(e.key==='Enter'||e.key===' ')&&e.target===m){e.preventDefault();m.click()}});
+
+/* ---------- auto-fill ---------- */
+function fillCands(){const r=$('#fillReady').checked,o={};
+  for(const s of SLOTS)o[s.k]=Object.entries(S.meals).filter(([,m])=>(m.tags||[]).includes(s.k)&&(!r||!missing(m).length)).map(([id])=>id);return o}
+function openFill(){const c=fillCands();fill.slots=new Set(SLOTS.map(s=>s.k).filter(k=>c[k].length));$('#fill').hidden=false;renderFill()}
+function renderFill(){
+  const c=fillCands(),e=addDays(weekStart,7*fill.weeks-1);
+  $('#fillFrom').textContent=`From ${MN[weekStart.getMonth()]} ${weekStart.getDate()} to ${MN[e.getMonth()]} ${e.getDate()}. Days that have already passed are skipped.`;
+  $('#fillWeeks').innerHTML=[[1,'1 week'],[2,'2 weeks'],[3,'3 weeks'],[4,'4 weeks']].map(([n,l])=>`<button type="button" data-fw="${n}" aria-pressed="${fill.weeks===n}">${l}</button>`).join('');
+  $('#fillSlots').innerHTML=SLOTS.map(s=>{const n=c[s.k].length;return `<label class="chk"><input type="checkbox" data-fslot="${s.k}"${fill.slots.has(s.k)&&n?' checked':''}${n?'':' disabled'}> ${s.n} <span class="hint">${n?`${n} ${n===1?'meal':'meals'} to pick from`:'no meals tagged '+s.n.toLowerCase()}</span></label>`}).join('');
+  $('#fillMode').innerHTML=[['empty','Keep them, fill empty slots'],['replace','Replace them']].map(([k,l])=>`<button type="button" data-fm="${k}" aria-pressed="${fill.mode===k}">${l}</button>`).join('');
+  const {n}=planFill(),untag=Object.values(S.meals).filter(m=>!(m.tags||[]).length).length;
+  $('#fillInfo').textContent=(n?`${n} ${n===1?'slot':'slots'} will be filled.`:'There are no slots to fill with these settings.')+(untag?` ${untag} ${untag===1?'meal has':'meals have'} no meal time set and won't be used.`:'');
+  $('#fillGo').disabled=!n;
+}
+function planFill(){
+  const c=fillCands(),t0=day0(new Date()),cnt={},out={};let n=0;
+  for(let w=0;w<fill.weeks;w++){
+    const ws=addDays(weekStart,7*w),wk=key(ws),s=slotsOf(wk),used={},todo=[];
+    SLOTS.forEach(x=>{used[x.k]=new Set()});
+    for(let d=0;d<7;d++){if(addDays(ws,d)<t0)continue;
+      for(const sl of SLOTS){if(!fill.slots.has(sl.k)||!c[sl.k].length)continue;
+        const k=d+'-'+sl.k,cur=(s[k]||[]).filter(id=>S.meals[id]);
+        if(cur.length&&fill.mode==='empty'){cur.forEach(id=>used[sl.k].add(id));continue}
+        delete s[k];todo.push([d,sl.k])}}
+    for(const [d,sk] of todo){
+      const avoid=new Set();
+      SLOTS.forEach(o=>{if(o.k!==sk)(s[d+'-'+o.k]||[]).forEach(id=>avoid.add(id))});
+      [d-1,d+1].forEach(x=>(s[x+'-'+sk]||[]).forEach(id=>avoid.add(id)));
+      const all=c[sk];let o=all.filter(id=>!avoid.has(id)&&!used[sk].has(id));
+      if(!o.length)o=all.filter(id=>!avoid.has(id));if(!o.length)o=all;
+      const min=Math.min(...o.map(id=>cnt[id]||0));o=o.filter(id=>(cnt[id]||0)===min);
+      const id=o[Math.floor(Math.random()*o.length)];s[d+'-'+sk]=[id];used[sk].add(id);cnt[id]=(cnt[id]||0)+1;n++}
+    out[wk]=s}
+  return {out,n};
+}
+$('#fill').addEventListener('change',e=>{const t=e.target;if(t.dataset.fslot){t.checked?fill.slots.add(t.dataset.fslot):fill.slots.delete(t.dataset.fslot)}renderFill()});
+$('#fillForm').addEventListener('submit',e=>{e.preventDefault();const {out,n}=planFill();if(!n)return;const prev={};
+  for(const wk in out){prev[wk]=S.weeks[wk]?.slots||{};save('weeks',wk,{slots:out[wk]})}
+  const w=fill.weeks;closeSheet();render();
+  toast(`Filled ${n} ${n===1?'slot':'slots'}${w>1?` over ${w} weeks`:''}`,()=>{for(const wk in prev)save('weeks',wk,{slots:prev[wk]});render()})});
+
+/* ---------- meal ideas from TheMealDB ---------- */
+const API='https://www.themealdb.com/api/json/v1/1/';
+const sing=w=>w.length>4&&w.endsWith('ies')?w.slice(0,-3)+'y':w.length>4&&/(oes|ches|shes|xes)$/.test(w)?w.slice(0,-2):/(ss|us|is)$/.test(w)?w:w.length>2&&w.endsWith('s')?w.slice(0,-1):w;
+const words=s=>String(s).toLowerCase().replace(/[^a-z]+/g,' ').trim().split(' ').filter(Boolean).map(sing);
+const norm=s=>words(s).join(' ');
+const covers=(p,r)=>{const pw=words(p),rw=words(r);return pw.length>0&&pw.every(w=>rw.includes(w))};
+const STAPLE=new Set(['salt','pepper','black pepper','water','oil','olive oil','vegetable oil','sunflower oil','extra virgin olive oil','sea salt','ground black pepper','cold water','warm water','boiling water','ice'].map(norm));
+const isStaple=s=>STAPLE.has(norm(s));
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function pmap(a,n,fn){const out=new Array(a.length);let i=0;
+  await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){const j=i++;try{out[j]=await fn(a[j])}catch(e){out[j]=null}}}));return out}
+async function apiIngs(){
+  try{const c=JSON.parse(localStorage.getItem('mealdb.ings.v1')||'null');if(c&&Date.now()-c.t<30*864e5)return c.n}catch(e){}
+  const d=await getJSON(API+'list.php?i=list'),n=(d.meals||[]).map(x=>x.strIngredient).filter(Boolean);
+  try{localStorage.setItem('mealdb.ings.v1',JSON.stringify({t:Date.now(),n}))}catch(e){}
+  return n}
+function toIdea(m){const ings=[];
+  for(let i=1;i<=20;i++){const v=String(m['strIngredient'+i]||'').trim();if(v&&!isStaple(v)&&!ings.some(x=>norm(x)===norm(v)))ings.push(v)}
+  const src=[m.strSource,m.strYoutube].find(u=>/^https:\/\//.test(u||''));
+  return {id:String(m.idMeal),name:String(m.strMeal),thumb:/^https:\/\//.test(m.strMealThumb||'')?m.strMealThumb:'',cat:m.strCategory||'',area:m.strArea||m.strCountry||'',ings,url:src||'https://www.themealdb.com/meal/'+encodeURIComponent(m.idMeal)}}
+async function findIdeas(){
+  const stock=Object.values(S.ings).filter(i=>i.have&&!isStaple(i.name));
+  if(!stock.length){ideas={state:'empty',list:[]};renderIdeas();return}
+  ideas={state:'loading',list:[]};renderIdeas();
+  try{
+    const names=await apiIngs(),qs=[];
+    for(const p of stock){const pn=norm(p.name);let m=names.filter(x=>norm(x)===pn);
+      if(!m.length)m=names.filter(x=>covers(p.name,x)).sort((a,b)=>a.length-b.length).slice(0,2);
+      m.slice(0,3).forEach(q=>qs.push({p:p.name,q}))}
+    const use=qs.slice(0,45),res=await pmap(use,6,x=>getJSON(API+'filter.php?i='+encodeURIComponent(x.q.replace(/ /g,'_'))));
+    if(use.length&&res.every(r=>r===null))throw new Error('offline');
+    const hits={};
+    res.forEach((r,j)=>{(r&&Array.isArray(r.meals)?r.meals:[]).forEach(m=>{const h=hits[m.idMeal]||(hits[m.idMeal]={id:m.idMeal,name:String(m.strMeal),ps:new Set()});h.ps.add(use[j].p)})});
+    const top=Object.values(hits).sort((a,b)=>b.ps.size-a.ps.size||a.name.localeCompare(b.name)).slice(0,30);
+    const full=await pmap(top,6,async h=>lookCache[h.id]||(lookCache[h.id]=toIdea((await getJSON(API+'lookup.php?i='+encodeURIComponent(h.id))).meals[0])));
+    ideas={state:full.some(Boolean)?'done':'none',list:full.filter(Boolean)};
+  }catch(e){ideas={state:'error',list:[]}}
+  renderIdeas();
+}
+function renderIdeas(){
+  const stock=Object.values(S.ings).filter(i=>i.have).map(i=>i.name);
+  $('#ideaHint').textContent=stock.length?`Recipes that use what you have in stock (${stock.length} ${stock.length===1?'ingredient':'ingredients'}).`:'Mark ingredients as in stock in the Pantry to get ideas.';
+  const el=$('#ideaList'),f=$('#ideaF'),st=ideas.state;
+  const msg={idle:'Tap “Find meals” to search a free recipe database for dishes that use your ingredients.',loading:'Searching recipes…',error:"Couldn't reach the recipe database. Check your internet connection and try again.",none:'No recipes matched your ingredients. Try marking more things as in stock.',empty:'Nothing is marked as in stock yet. Tick what you have in the Pantry first.'};
+  if(st!=='done'){f.innerHTML='';el.innerHTML=`<p class="empty">${msg[st]}</p>`;return}
+  const rows=ideas.list.map(x=>{const have=x.ings.filter(r=>stock.some(p=>covers(p,r)));return {x,have,miss:x.ings.filter(r=>!have.includes(r))}})
+    .sort((a,b)=>a.miss.length-b.miss.length||b.have.length-a.have.length);
+  const F=[['all','All',()=>true],['few','Missing 2 or fewer',r=>r.miss.length<=2],['now','Can make now',r=>!r.miss.length]];
+  f.innerHTML=F.map(([k,l,fn])=>`<button data-if="${k}" aria-pressed="${ideaF===k}">${l} <span>${rows.filter(fn).length}</span></button>`).join('');
+  const list=rows.filter(F.find(z=>z[0]===ideaF)[2]);
+  if(!list.length){el.innerHTML='<p class="empty">No recipes in this group yet. Try “All”.</p>';return}
+  const mine=new Set(Object.values(S.meals).map(m=>m.name.toLowerCase()));
+  el.innerHTML=list.map(({x,have,miss})=>{const t=x.ings.length,pct=t?Math.round(have.length/t*100):0;
+    return `<article class="idea">${x.thumb?`<img src="${esc(x.thumb)}/small" alt="" loading="lazy">`:''}<div class="ib2"><h3>${esc(x.name)}</h3><span class="meta">${esc([x.cat,x.area].filter(Boolean).join(', '))}</span><span class="have-n">You have ${have.length} of ${t} ingredients</span><span class="bar"><i style="width:${pct}%"></i></span><span class="meta">${miss.length?'Missing: '+esc(miss.map(s=>s.toLowerCase()).join(', ')):'You have everything you need'}</span><div class="acts2">${mine.has(x.name.toLowerCase())?'<b class="ok">In your meals</b>':`<button class="pri" data-addidea="${esc(x.id)}">Add to my meals</button>`}<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">See recipe</a></div></div></article>`}).join('');
+}
+function addIdea(id){const x=ideas.list.find(i=>i.id===id);if(!x)return;
+  if(Object.values(S.meals).some(m=>m.name.toLowerCase()===x.name.toLowerCase())){toast(`${x.name} is already in your meals`);return}
+  const ids=[];
+  for(const r of x.ings){const all=Object.entries(S.ings),f=all.find(([,i])=>norm(i.name)===norm(r))||all.find(([,i])=>covers(i.name,r));
+    const iid=f?f[0]:newIng(r.toLowerCase(),false);if(iid&&!ids.includes(iid))ids.push(iid)}
+  const c=x.cat.toLowerCase(),tags=c==='breakfast'?['b']:c==='dessert'?[]:(c==='starter'||c==='side')?['l']:['l','d'];
+  save('meals',uid(),{name:x.name,ing:ids,tags,url:x.url});render();
+  toast(`Added ${x.name}`+(tags.length?` for ${SLOTS.filter(s=>tags.includes(s.k)).map(s=>s.n.toLowerCase()).join(' and ')}`:''))}
 
 /* ---------- drag and drop (touch + mouse) ---------- */
 let P=null,D=null;const ghost=$('#ghost'),narrow=matchMedia('(max-width:760px)');
@@ -487,8 +655,8 @@ document.addEventListener('mousemove',e=>{if(D){move(e.clientX,e.clientY);return
 document.addEventListener('mouseup',()=>{if(P&&!P.touch)P=null;if(D)finish(true)});
 
 /* ---------- routing + boot ---------- */
-function route(){const h=location.hash.slice(1),v=['plan','pantry','shop'].includes(h)?h:'plan';
-  ['plan','pantry','shop'].forEach(x=>{$('#v-'+x).hidden=x!==v});
+function route(){const h=location.hash.slice(1),v=['plan','pantry','ideas','shop'].includes(h)?h:'plan';
+  ['plan','pantry','ideas','shop'].forEach(x=>{$('#v-'+x).hidden=x!==v});
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'))}
 addEventListener('hashchange',route);route();render();
 
