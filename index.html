@@ -160,6 +160,16 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
 .bar{height:8px;border-radius:99px;background:var(--ts);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--g);border-radius:99px}
 .acts2{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:8px}
+.xlate{background:var(--sur);border-radius:16px;padding:0 16px;margin-bottom:18px}
+.xlate summary{font-weight:700;padding:12px 0;cursor:pointer;min-height:44px}
+.xlate[open]{padding-bottom:12px}
+.xlate .hint{margin-bottom:8px}
+.xr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 9.5em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.xr b{font-weight:600;overflow-wrap:anywhere}
+.xs{font-size:13px;font-weight:700;color:var(--mut)}
+.xs.ok{color:var(--g)}
+.xs.no{color:var(--t)}
+@media(max-width:600px){.xr{grid-template-columns:minmax(0,1fr) auto}.xr input{grid-column:1/-1;grid-row:2}}
 @media(max-width:760px){
 .tabs a{padding:8px 12px}
 #v-plan{grid-template-columns:minmax(0,1fr);padding-bottom:190px}
@@ -240,6 +250,12 @@ body.dragging .slot{border-color:color-mix(in srgb,var(--g) 45%,transparent)}
       <div><h2>Meal ideas</h2><p class="hint" id="ideaHint"></p></div>
       <button class="pri" data-findideas>Find meals</button>
     </div>
+    <details class="xlate" id="xlate" hidden>
+      <summary id="xlateSum">English names for recipe search</summary>
+      <p class="hint">The recipe database only knows English names. Common Albanian ingredients are filled in for you. Fix any that are wrong and fill in the ones marked “Not found”: start typing to see the names the database knows. You can give more than one, separated by commas (for example: Black Olives, Green Olives).</p>
+      <div id="xlateRows"></div>
+    </details>
+    <datalist id="apiNames"></datalist>
     <div class="seg" id="ideaF" style="margin-bottom:14px"></div>
     <div id="ideaList"></div>
     <p class="hint" style="margin-top:16px">Recipes and photos from TheMealDB, a free recipe database. Salt, pepper, oil and water are assumed to be in your kitchen.</p>
@@ -572,6 +588,184 @@ const norm=s=>words(s).join(' ');
 const covers=(p,r)=>{const pw=words(p),rw=words(r);return pw.length>0&&pw.every(w=>rw.includes(w))};
 const STAPLE=new Set(['salt','pepper','black pepper','water','oil','olive oil','vegetable oil','sunflower oil','extra virgin olive oil','sea salt','ground black pepper','cold water','warm water','boiling water','ice'].map(norm));
 const isStaple=s=>STAPLE.has(norm(s));
+/* Albanian -> English names (sq|English, more English|other spellings). English names checked against TheMealDB. */
+const SQ=`vezë|Eggs|vezet,veza,voe,vo
+të verdhë veze|Egg Yolks|e verdhe veze
+e bardhë veze|Egg White|te bardhe veze
+domate|Tomatoes|domatet,domat
+domate konservë|Canned Tomatoes|domate ne kanace,domate kanace
+salcë domate|Tomato Puree|pure domate,paste domate,pastë domate,salce domatesh
+qepë|Onion|qepet,qepa
+qepë e kuqe|Red Onions|qepe te kuqe
+qepë e njomë|Spring Onions|qepe te njoma,qepujka
+hudhër|Garlic|hudhra,hudher,hudhra te njoma
+oriz|Rice|orizi
+oriz basmati|Basmati Rice|
+qumësht|Milk|qumeshti
+djathë|Cheese, Cheddar Cheese|djathi
+djathë i bardhë|Feta|djathe i bardhe,djath i bardhe,djathe te bardhe,feta
+kaçkavall|Cheddar Cheese|kackavall,kashkaval
+gjizë|Ricotta|gjiza
+mocarela|Mozzarella|mozzarella,mocarella
+parmixhan|Parmesan|parmezan,parmigiano
+kos|Yogurt, Greek Yogurt, Natural Yoghurt|kosi,jogurt
+kos grek|Greek Yogurt|jogurt grek
+ajkë|Double Cream, Heavy Cream, Cream, Whipping Cream|ajka,krem qumeshti,pana,panna
+salcë kosi|Sour Cream|smetane,smetana
+krem djathi|Cream Cheese|
+gjalpë|Butter|gjalpi
+vaj ulliri|Olive Oil|
+vaj|Vegetable Oil|vaj luledielli
+miell|Plain Flour, Flour, All purpose flour|mielli
+maja|Yeast|maja buke
+sheqer|Sugar|sheqeri
+sheqer pluhur|Icing Sugar|
+sheqer kafe|Brown Sugar|
+kripë|Salt|kripe
+piper i zi|Black Pepper|piper
+pulë|Chicken|pule,mish pule,mish pulë
+gjoks pule|Chicken Breast|fileto pule,gjoksa pule
+kofshë pule|Chicken Thighs|kofshe pule,kofsha pule
+mish viçi|Beef|mish vici,vic,viç,mish lope
+mish i grirë|Minced Beef, Ground Beef|mish i grire,mish te grire,mish i grire vici
+mish derri|Pork|derri
+mish qengji|Lamb|qengj,mish qingji
+mish gjeldeti|Turkey|gjeldeti,gjel deti
+proshutë|Ham|proshute
+pançeta|Bacon|pancete,pançetë,bekon
+suxhuk|Sausages|salsiçe,salcice,salsice
+peshk|White Fish, White Fish Fillets, Cod|peshku
+ton|Tuna|toni
+salmon|Salmon|salmoni
+karkaleca|Prawns|karkalec,karkalecat
+levrek|Sea Bass|levreku
+merluc|Cod|merluci
+troftë|Trout|trofte
+sardele|Sardines|
+midhje|Mussels|
+kallamar|Squid|kallamare
+patate|Potatoes|patatet,pataten
+patate e ëmbël|Sweet Potatoes|patate te embla
+karotë|Carrots|karota,karrota,karrote,karotat
+kastravec|Cucumber|kastravecat,kastraveca
+spec|Red Pepper, Green Pepper, Yellow Pepper|speca,specat,spec i kuq,speca te kuq
+spec jeshil|Green Pepper|speca jeshile
+spec djegës|Red Chilli|spec djeges,djegës,djeges,speca djegese
+spinaq|Spinach|spinaqi
+lakër|Cabbage|laker,lakra
+brokoli|Broccoli|
+kungulleshkë|Courgettes|kungulleshke,kungulleshka,kungulleshkat
+kungull|Pumpkin|
+patëllxhan|Aubergine|patellxhan,patellxhane,patëllxhanë
+bizele|Peas|bizelet
+misër|Sweetcorn|miser,misri
+fasule|Cannellini Beans|fasulet,fasule e bardhe
+fasule të kuqe|Kidney Beans|fasule te kuqe
+bishtaja|Green Beans|bishtajat
+qiqra|Chickpeas|qiqrat
+thjerrëza|Lentils|thjerreza,thjerrezat
+kërpudha|Mushrooms|kerpudha,kerpudhat
+marule|Lettuce|sallate jeshile,sallatë jeshile
+rukola|Rocket|rukolla
+selino|Celery|
+presh|Leek|preshi
+panxhar|Beetroot|panxhari
+avokado|Avocado|
+ullinj|Black Olives, Green Olives|ulli,ullinjte,ullinj te zi
+rrepkë|Radish|rrepke,rrepka
+shparg|Asparagus|shpargu
+limon|Lemon|limona,limoni
+lëng limoni|Lemon Juice|leng limoni
+lime|Lime|limete
+portokall|Orange|portokalle
+mollë|Apples|molle,mollet
+banane|Banana|bananet
+dardhë|Pears|dardhe,dardha
+luleshtrydhe|Strawberries|
+manaferra|Blackberries|
+boronica|Blueberries|boronicat
+rrush i thatë|Raisins|rrush i thate,stafidhe
+ananas|Pineapple Chunks|
+mango|Mango|
+pjeshkë|Peaches|pjeshke,pjeshka
+qershi|Cherry|
+fiq|Figs|fik
+hurma|Medjool Dates|
+majdanoz|Parsley|majdanozi
+kopër|Dill|koper,kopra
+borzilok|Basil|
+rigon|Oregano|rigoni
+nenexhik|Mint|menta
+trumzë|Thyme|trumze
+rozmarinë|Rosemary|rozmarine
+gjethe dafine|Bay Leaf|dafine
+kanellë|Cinnamon|kanelle,kanella
+xhenxhefil|Ginger|xhinxher
+paprika|Paprika|piper i kuq,spec pluhur
+qimnon|Cumin|kumin
+shafran i indisë|Turmeric|shafran,kurkuma,shafran i indise
+karafil|Cloves|karafila
+arrëmyshk|Nutmeg|arremyshk
+koriandër|Coriander|koriander,cilantro
+makarona|Spaghetti, Penne Pasta, Macaroni, Linguine Pasta, Tagliatelle, Rigatoni|makaronat
+spageti|Spaghetti|shpageti
+penne|Penne Pasta|
+lazanja|Lasagne Sheets|lazanja fletë,flete lazanje
+bukë|Bread|buke,buka
+bukë e thekur|Breadcrumbs|galete,buke e grire
+tërshërë|Oats|tershere,tërshëra
+mjaltë|Honey|mjalte,mjalti
+uthull|Vinegar, White Vinegar, White Wine Vinegar, Red Wine Vinegar|uthulla
+uthull molle|Apple Cider Vinegar|
+salcë soje|Soy Sauce|salce soje,soje
+mustardë|Mustard|mustarde,mustarda
+majonezë|Mayonnaise|majoneze
+ketchup|Tomato Ketchup|keçap,kecap
+lëng pule|Chicken Stock, Chicken Stock Cube|leng pule,supë pule,kub pule
+lëng perimesh|Vegetable Stock|leng perimesh
+arra|Walnuts|arrat
+bajame|Almonds|
+lajthi|Shelled Hazelnuts|lajthite
+kikirikë|Peanuts|kikirike
+fëstëkë|Pistachio|festeke,fistik
+çokollatë|Dark Chocolate, Plain Chocolate, Milk Chocolate|cokollate,cokollata
+kakao|Cocoa|
+vanilje|Vanilla Extract|vanilja,vanilin
+pluhur pjekjeje|Baking Powder|bekpulver,pluhur pjekje
+sodë buke|Bicarbonate Of Soda|sode buke
+niseshte|Cornstarch|niseshte misri
+kuskus|Couscous|
+bulgur|Bulgur Wheat|
+petë byreku|Filo Pastry|pete,petë,pete byreku
+susam|Sesame Seed|
+kuinoa|Quinoa|quinoa`;
+const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]+/g,' ').trim();
+const DICT={},REV={};
+SQ.split('\n').forEach(l=>{const [sq,en,v]=l.split('|');[sq,...(v||'').split(',')].forEach(k=>{if(k)DICT[fold(k)]=en});en.split(',').forEach(e=>{const k=norm(e);if(!REV[k])REV[k]=sq})});
+function guessEn(name){const f=fold(name);if(DICT[f])return DICT[f];
+  for(const s of ['et','at','t','ja','a']){const b=f.slice(0,-s.length);if(f.length>s.length+2&&f.endsWith(s)&&DICT[b])return DICT[b]}return ''}
+const enOf=i=>(i.en&&i.en.trim())||guessEn(i.name)||i.name;
+const enList=i=>enOf(i).split(',').map(s=>s.trim()).filter(Boolean);
+const sqName=r=>REV[norm(r)]||String(r).toLowerCase();
+let apiNames=null,xlateOpened=false;
+async function loadNames(){if(apiNames)return apiNames;
+  try{apiNames=await apiIngs();$('#apiNames').innerHTML=apiNames.map(n=>`<option value="${esc(n)}"></option>`).join('');renderIdeas()}catch(e){}
+  return apiNames}
+function enStatus(i){if(!apiNames)return '';let best='no';
+  for(const p of enList(i)){const pn=norm(p);if(apiNames.some(x=>norm(x)===pn))return 'ok';if(apiNames.some(x=>covers(p,x)))best='close'}return best}
+function renderXlate(){
+  const box=$('#xlate'),all=Object.entries(S.ings).sort(byName);
+  if(!all.length){box.hidden=true;return}box.hidden=false;
+  const ord={no:0,close:1,'':2,ok:3};
+  const rows=all.map(([id,i])=>({id,i,st:enStatus(i),saved:!!(i.en&&i.en.trim()),guess:guessEn(i.name)})).sort((a,b)=>ord[a.st]-ord[b.st]);
+  const bad=rows.filter(r=>r.st==='no').length;
+  $('#xlateSum').textContent=!apiNames?'English names for recipe search':bad?`${bad} ${bad===1?'ingredient needs':'ingredients need'} an English name`:'English names for recipe search: all found';
+  if(bad&&!xlateOpened){box.open=true;xlateOpened=true}
+  $('#xlateRows').innerHTML=rows.map(({id,i,st,saved,guess})=>{const val=saved?i.en:guess||(st&&st!=='no'?i.name:'');
+    return `<div class="xr"><b>${esc(i.name)}</b><input type="text" list="apiNames" data-en="${esc(id)}" value="${esc(val)}" placeholder="English name" aria-label="English name for ${esc(i.name)}" autocomplete="off" autocapitalize="words"><span class="xs ${st}">${st==='ok'?'Found':st==='close'?'Close match':st==='no'?'Not found':''}${!saved&&guess?' (suggested)':''}</span></div>`}).join('');
+}
+$('#xlateRows').addEventListener('change',e=>{const t=e.target,id=t.dataset&&t.dataset.en,i=id&&S.ings[id];if(!i)return;
+  save('ings',id,{...i,en:t.value.trim()});renderIdeas()});
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
 async function pmap(a,n,fn){const out=new Array(a.length);let i=0;
   await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){const j=i++;try{out[j]=await fn(a[j])}catch(e){out[j]=null}}}));return out}
@@ -585,15 +779,15 @@ function toIdea(m){const ings=[];
   const src=[m.strSource,m.strYoutube].find(u=>/^https:\/\//.test(u||''));
   return {id:String(m.idMeal),name:String(m.strMeal),thumb:/^https:\/\//.test(m.strMealThumb||'')?m.strMealThumb:'',cat:m.strCategory||'',area:m.strArea||m.strCountry||'',ings,url:src||'https://www.themealdb.com/meal/'+encodeURIComponent(m.idMeal)}}
 async function findIdeas(){
-  const stock=Object.values(S.ings).filter(i=>i.have&&!isStaple(i.name));
+  const stock=Object.values(S.ings).filter(i=>i.have&&!enList(i).every(isStaple));
   if(!stock.length){ideas={state:'empty',list:[]};renderIdeas();return}
   ideas={state:'loading',list:[]};renderIdeas();
   try{
-    const names=await apiIngs(),qs=[];
-    for(const p of stock){const pn=norm(p.name);let m=names.filter(x=>norm(x)===pn);
-      if(!m.length)m=names.filter(x=>covers(p.name,x)).sort((a,b)=>a.length-b.length).slice(0,2);
-      m.slice(0,3).forEach(q=>qs.push({p:p.name,q}))}
-    const use=qs.slice(0,45),res=await pmap(use,6,x=>getJSON(API+'filter.php?i='+encodeURIComponent(x.q.replace(/ /g,'_'))));
+    const names=(await loadNames())||(await apiIngs()),qs=[];
+    for(const p of stock)for(const en of enList(p)){const pn=norm(en);let m=names.filter(x=>norm(x)===pn);
+      if(!m.length)m=names.filter(x=>covers(en,x)).sort((a,b)=>a.length-b.length).slice(0,2);
+      m.slice(0,3).forEach(q=>{if(!qs.some(z=>z.q===q))qs.push({p:p.name,q})})}
+    const use=qs.slice(0,60),res=await pmap(use,6,x=>getJSON(API+'filter.php?i='+encodeURIComponent(x.q.replace(/ /g,'_'))));
     if(use.length&&res.every(r=>r===null))throw new Error('offline');
     const hits={};
     res.forEach((r,j)=>{(r&&Array.isArray(r.meals)?r.meals:[]).forEach(m=>{const h=hits[m.idMeal]||(hits[m.idMeal]={id:m.idMeal,name:String(m.strMeal),ps:new Set()});h.ps.add(use[j].p)})});
@@ -604,8 +798,9 @@ async function findIdeas(){
   renderIdeas();
 }
 function renderIdeas(){
-  const stock=Object.values(S.ings).filter(i=>i.have).map(i=>i.name);
-  $('#ideaHint').textContent=stock.length?`Recipes that use what you have in stock (${stock.length} ${stock.length===1?'ingredient':'ingredients'}).`:'Mark ingredients as in stock in the Pantry to get ideas.';
+  const inStock=Object.values(S.ings).filter(i=>i.have),stock=inStock.flatMap(enList);
+  renderXlate();
+  $('#ideaHint').textContent=inStock.length?`Recipes that use what you have in stock (${inStock.length} ${inStock.length===1?'ingredient':'ingredients'}).`:'Mark ingredients as in stock in the Pantry to get ideas.';
   const el=$('#ideaList'),f=$('#ideaF'),st=ideas.state;
   const msg={idle:'Tap “Find meals” to search a free recipe database for dishes that use your ingredients.',loading:'Searching recipes…',error:"Couldn't reach the recipe database. Check your internet connection and try again.",none:'No recipes matched your ingredients. Try marking more things as in stock.',empty:'Nothing is marked as in stock yet. Tick what you have in the Pantry first.'};
   if(st!=='done'){f.innerHTML='';el.innerHTML=`<p class="empty">${msg[st]}</p>`;return}
@@ -617,13 +812,15 @@ function renderIdeas(){
   if(!list.length){el.innerHTML='<p class="empty">No recipes in this group yet. Try “All”.</p>';return}
   const mine=new Set(Object.values(S.meals).map(m=>m.name.toLowerCase()));
   el.innerHTML=list.map(({x,have,miss})=>{const t=x.ings.length,pct=t?Math.round(have.length/t*100):0;
-    return `<article class="idea">${x.thumb?`<img src="${esc(x.thumb)}/small" alt="" loading="lazy">`:''}<div class="ib2"><h3>${esc(x.name)}</h3><span class="meta">${esc([x.cat,x.area].filter(Boolean).join(', '))}</span><span class="have-n">You have ${have.length} of ${t} ingredients</span><span class="bar"><i style="width:${pct}%"></i></span><span class="meta">${miss.length?'Missing: '+esc(miss.map(s=>s.toLowerCase()).join(', ')):'You have everything you need'}</span><div class="acts2">${mine.has(x.name.toLowerCase())?'<b class="ok">In your meals</b>':`<button class="pri" data-addidea="${esc(x.id)}">Add to my meals</button>`}<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">See recipe</a></div></div></article>`}).join('');
+    return `<article class="idea">${x.thumb?`<img src="${esc(x.thumb)}/small" alt="" loading="lazy">`:''}<div class="ib2"><h3>${esc(x.name)}</h3><span class="meta">${esc([x.cat,x.area].filter(Boolean).join(', '))}</span><span class="have-n">You have ${have.length} of ${t} ingredients</span><span class="bar"><i style="width:${pct}%"></i></span><span class="meta">${miss.length?'Missing: '+esc(miss.map(sqName).join(', ')):'You have everything you need'}</span><div class="acts2">${mine.has(x.name.toLowerCase())?'<b class="ok">In your meals</b>':`<button class="pri" data-addidea="${esc(x.id)}">Add to my meals</button>`}<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">See recipe</a></div></div></article>`}).join('');
 }
 function addIdea(id){const x=ideas.list.find(i=>i.id===id);if(!x)return;
   if(Object.values(S.meals).some(m=>m.name.toLowerCase()===x.name.toLowerCase())){toast(`${x.name} is already in your meals`);return}
   const ids=[];
-  for(const r of x.ings){const all=Object.entries(S.ings),f=all.find(([,i])=>norm(i.name)===norm(r))||all.find(([,i])=>covers(i.name,r));
-    const iid=f?f[0]:newIng(r.toLowerCase(),false);if(iid&&!ids.includes(iid))ids.push(iid)}
+  for(const r of x.ings){const all=Object.entries(S.ings),f=all.find(([,i])=>enList(i).some(e=>norm(e)===norm(r)))||all.find(([,i])=>enList(i).some(e=>covers(e,r)));
+    let iid=f&&f[0];
+    if(!iid){iid=newIng(sqName(r),false);const n=iid&&S.ings[iid];if(n&&!n.en)save('ings',iid,{...n,en:r})}
+    if(iid&&!ids.includes(iid))ids.push(iid)}
   const c=x.cat.toLowerCase(),tags=c==='breakfast'?['b']:c==='dessert'?[]:(c==='starter'||c==='side')?['l']:['l','d'];
   save('meals',uid(),{name:x.name,ing:ids,tags,url:x.url});render();
   toast(`Added ${x.name}`+(tags.length?` for ${SLOTS.filter(s=>tags.includes(s.k)).map(s=>s.n.toLowerCase()).join(' and ')}`:''))}
@@ -657,6 +854,7 @@ document.addEventListener('mouseup',()=>{if(P&&!P.touch)P=null;if(D)finish(true)
 /* ---------- routing + boot ---------- */
 function route(){const h=location.hash.slice(1),v=['plan','pantry','ideas','shop'].includes(h)?h:'plan';
   ['plan','pantry','ideas','shop'].forEach(x=>{$('#v-'+x).hidden=x!==v});
+  if(v==='ideas')loadNames();
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'))}
 addEventListener('hashchange',route);route();render();
 
